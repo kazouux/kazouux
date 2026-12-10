@@ -1,0 +1,34 @@
+{
+  "activeProjectPath": "C:\\Users\\VOTRE_NOM\\Projets\\MonJeuUnity",
+  "unityEditorPath": null,
+  "claudeExecutable": "claude",
+  "agentTimeoutMinutes": 30,
+  "unityTimeoutMinutes": 20,
+  "maxDiffLinesInReport": 300,
+  "agents": {
+    "gameplay": {
+      "label": "Claude 1",
+      "mode": "manual",
+      "configDir": "C:\\Users\\VOTRE_NOM\\AppData\\Local\\UnityWorkshop\\claude-profiles\\gameplay",
+      "expectedAccount": null,
+      "extraUsageDisabledConfirmed": false,
+      "simulationScenario": "normal"
+    },
+    "integration": {
+      "label": "Claude 2",
+      "mode": "manual",
+      "configDir": "C:\\Users\\VOTRE_NOM\\AppData\\Local\\UnityWorkshop\\claude-profiles\\integration",
+      "expectedAccount": null,
+      "extraUsageDisabledConfirmed": false,
+      "simulationScenario": "normal"
+    },
+    "qa": {
+      "label": "Claude 3",
+      "mode": "manual",
+      "configDir": "C:\\Users\\VOTRE_NOM\\AppData\\Local\\UnityWorkshop\\claude-profiles\\qa",
+      "expectedAccount": null,
+      "extraUsageDisabledConfirmed": false,
+      "simulationScenario": "normal"
+    }
+  }
+}

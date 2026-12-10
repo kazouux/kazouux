@@ -1,0 +1,10 @@
+{
+  "status": "done",
+  "summary": "Script Editor DashSetup.Apply ajouté : il ajoute PlayerDash au prefab Player par PrefabUtility. L'instance de la scène en hérite sans réécriture de la scène. Idempotent.",
+  "filesChanged": [ "Assets/Editor/Workshop/DashSetup.cs" ],
+  "editorMethods": [ "WorkshopDemo.EditorTools.Workshop.DashSetup.Apply" ],
+  "checks": [
+    { "name": "Relecture : aucune édition manuelle de YAML, prefab chargé par chemin", "status": "passed" },
+    { "name": "Exécution en mode batch (2 fois)", "status": "not_run", "details": "Exécutée par le Workshop." }
+  ]
+}

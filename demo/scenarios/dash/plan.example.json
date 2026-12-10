@@ -1,0 +1,49 @@
+{
+  "format": "unity-workshop/plan@1",
+  "baseCommit": "COMMIT_AFFICHE_PAR_LE_WORKSHOP",
+  "objective": "Ajouter un dash au joueur avec un cooldown réglable dans l'Inspector",
+  "missions": [
+    {
+      "id": "M1",
+      "role": "gameplay",
+      "title": "Implémenter le dash",
+      "objective": "Créer un composant PlayerDash déclenché par une nouvelle action de DemoInput, avec un cooldown réglable.",
+      "context": "Toutes les entrées passent par DemoInput. Le déplacement utilise PlayerController.Controller (CharacterController) et InputLocked. Logique testable dans une classe C# simple.",
+      "files": ["Assets/Scripts/DemoInput.cs", "Assets/Scripts/PlayerController.cs", "Assets/Scripts/PlayerDash.cs"],
+      "dependsOn": [],
+      "acceptance": [
+        "Maj déclenche un dash dans la direction de déplacement (ou de regard)",
+        "Le cooldown est un champ sérialisé visible et modifiable dans l'Inspector",
+        "Un second dash est refusé tant que le cooldown n'est pas écoulé",
+        "Tests EditMode couvrant le cooldown"
+      ]
+    },
+    {
+      "id": "M2",
+      "role": "integration",
+      "title": "Ajouter PlayerDash au joueur",
+      "objective": "Ajouter le composant PlayerDash au prefab Player via un script Editor idempotent.",
+      "context": "Prefab : Assets/Prefabs/Player.prefab, instancié dans Assets/Scenes/Demo.unity.",
+      "files": ["Assets/Editor/Workshop/DashSetup.cs", "Assets/Prefabs/Player.prefab"],
+      "dependsOn": ["M1"],
+      "acceptance": [
+        "Le prefab Player porte PlayerDash",
+        "Le script peut être relancé sans rien modifier",
+        "Les GUID et références existants sont conservés"
+      ]
+    },
+    {
+      "id": "M3",
+      "role": "qa",
+      "title": "Vérifier le dash",
+      "objective": "Relire le diff et les résultats des vérifications, valider chaque critère.",
+      "context": "Distinguer relecture, compilation, tests exécutés et essai en jeu.",
+      "files": [],
+      "dependsOn": ["M1", "M2"],
+      "acceptance": [
+        "Chaque critère de M1 et M2 est confirmé ou signalé",
+        "Les vérifications non exécutées sont indiquées comme telles"
+      ]
+    }
+  ]
+}

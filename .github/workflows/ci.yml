@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests du Workshop
+        run: dotnet test --nologo --blame-hang-timeout 4m --blame-hang-dump-type none --logger "console;verbosity=normal"
+      - name: Journal de blocage éventuel
+        if: failure()
+        shell: bash
+        run: find . -name 'Sequence_*.xml' -path '*TestResults*' -exec cat {} \; || true
+      - name: Scripts PowerShell lisibles par Windows PowerShell 5.1
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem scripts\*.ps1 | ForEach-Object {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors)
+            if ($errors) { $failed = $true; $errors | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" } }
+            else { Write-Host "OK $($_.Name)" }
+          }
+          if ($failed) { exit 1 }
+      - name: Démarrage de l'application
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:UNITY_WORKSHOP_DATA = Join-Path $env:RUNNER_TEMP 'workshop-data'
+          $job = Start-Job { param($repo, $data) $env:UNITY_WORKSHOP_DATA = $data; Set-Location $repo; & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Start-Workshop.ps1 -NoBrowser -Port 5199 *>&1 } -ArgumentList $PWD, $env:UNITY_WORKSHOP_DATA
+          $ok = $false
+          for ($i = 0; $i -lt 90 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 2
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:5199/api/state -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { }
+          }
+          Receive-Job $job | Select-Object -Last 20
+          if (-not $ok) { throw "L'application n'a pas répondu." }
+          $demo = Invoke-RestMethod -Method Post http://127.0.0.1:5199/api/project/demo -Headers @{ 'X-Workshop' = '1' }
+          Write-Host "Démo : $($demo.message)"
+          $state = Invoke-RestMethod http://127.0.0.1:5199/api/state
+          if (-not $state.project.git.isRepo) { throw "La démo n'est pas un dépôt Git." }
+          Write-Host "Projet : $($state.project.name) · Unity $($state.project.unity.version) · Git $($state.project.git.headShort)"
+          Stop-Job $job

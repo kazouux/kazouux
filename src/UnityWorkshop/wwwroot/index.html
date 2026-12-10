@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unity Workshop</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◆</span>
+      <div>
+        <h1>Unity Workshop</h1>
+        <p class="sub">Lead : ChatGPT · Agents : Claude 1, 2, 3 · Quotas des abonnements uniquement</p>
+      </div>
+    </div>
+    <div id="runPill" class="pill">Aucune exécution</div>
+  </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="nextStep" class="next-step" role="status" aria-live="polite"></div>
+
+  <main class="layout">
+    <!-- Colonne gauche : projet, connexions, Lead -->
+    <div class="col">
+      <section class="card" id="projectCard">
+        <h2>Projet actif</h2>
+        <div id="projectInfo"><p class="muted">Aucun projet sélectionné.</p></div>
+        <details class="tools">
+          <summary>Changer de projet ou d'éditeur</summary>
+          <label for="projectPath">Dossier du projet Unity</label>
+          <div class="row">
+            <input id="projectPath" type="text" placeholder="C:\Users\vous\Projets\MonJeu" spellcheck="false">
+            <button data-action="selectProject">Sélectionner</button>
+          </div>
+          <div class="row">
+            <button id="demoBtn" data-action="prepareDemo" class="secondary">Utiliser le projet de démonstration</button>
+            <button id="initGitBtn" data-action="initGit" class="secondary hidden">Initialiser Git</button>
+          </div>
+          <label for="unityPath">Unity.exe (si la détection ne convient pas)</label>
+          <div class="row">
+            <input id="unityPath" type="text" placeholder="C:\Program Files\Unity\Hub\Editor\6000.0.58f2\Editor\Unity.exe" spellcheck="false">
+            <button data-action="setUnity" class="secondary">Enregistrer</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Lead — ChatGPT</h2>
+        <p class="muted small">Première fois : <a href="#" data-action="copyLeadInstructions">copier les instructions du Lead</a> et les coller dans les instructions d'un projet ChatGPT.</p>
+        <ol class="steps">
+          <li>
+            <button data-action="copyBriefing">Copier le résumé du projet pour le Lead</button>
+            <span class="muted small">puis collez-le dans votre conversation ChatGPT avec votre consigne.</span>
+          </li>
+          <li>
+            <label for="planText">Collez la réponse du Lead (plan JSON)</label>
+            <textarea id="planText" rows="7" spellcheck="false" placeholder='{ "format": "unity-workshop/plan@1", … }'></textarea>
+            <div class="row">
+              <label class="check"><input type="checkbox" id="isCorrection"> Plan de correction</label>
+              <span class="grow"></span>
+              <button data-action="validatePlan" class="secondary">Vérifier</button>
+              <button data-action="importPlan">Importer</button>
+            </div>
+            <div id="planValidation"></div>
+          </li>
+          <li>
+            <button data-action="copyReport" id="copyReportBtn" disabled>Copier le compte rendu pour le Lead</button>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h2>Connexions</h2>
+        <ul class="conn" id="connections"></ul>
+        <details class="tools" id="agentsConfig">
+          <summary>Associer les sessions Claude</summary>
+          <p class="muted small">Chaque agent utilise son propre dossier de configuration Claude Code, connecté à un abonnement distinct.
+            L'automatisation reste désactivée tant que la connexion à l'abonnement n'est pas vérifiée et que l'usage supplémentaire payant n'est pas confirmé comme désactivé.</p>
+          <div id="agentForms"></div>
+        </details>
+      </section>
+
+    </div>
+
+    <!-- Colonne droite : missions, résultats, diff -->
+    <div class="col wide">
+      <section class="card">
+        <div class="head">
+          <h2>Missions</h2>
+          <div class="actions">
+            <button data-action="start" id="startBtn" disabled>Lancer</button>
+            <button data-action="stop" id="stopBtn" class="danger" disabled>Arrêter</button>
+            <button data-action="archive" id="archiveBtn" class="ghost" disabled>Archiver</button>
+          </div>
+        </div>
+        <p id="runDetail" class="muted"></p>
+        <div id="missions" class="missions"><p class="muted">Importez un plan du Lead pour voir les missions.</p></div>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Résultats</h2>
+          <div class="actions">
+            <button data-action="checks" id="checksBtn" class="secondary" disabled>Relancer les vérifications</button>
+            <button data-action="openWorktree" id="openWtBtn" class="secondary" disabled>Essayer dans Unity</button>
+            <button data-action="integrate" id="integrateBtn" disabled>Intégrer dans le projet</button>
+          </div>
+        </div>
+        <div id="checks"></div>
+      </section>
+
+      <section class="card">
+        <div class="head">
+          <h2>Diff</h2>
+          <span id="diffStat" class="muted small"></span>
+        </div>
+        <ul id="diffFiles" class="files"></ul>
+        <pre id="diff" class="diff"><span class="muted">Le diff apparaît après la première mission terminée.</span></pre>
+      </section>
+
+      <section class="card">
+        <details>
+          <summary><h2 class="inline">Journal</h2></summary>
+          <ul id="events" class="events"></ul>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="logDialog">
+    <div class="head"><h2 id="logTitle">Journal</h2><button class="ghost" data-action="closeLog">Fermer</button></div>
+    <pre id="logContent" class="log"></pre>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
