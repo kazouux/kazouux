@@ -21,6 +21,20 @@ public class AuthAndSignalsTests
     }
 
     [Fact]
+    public void ConfigDirectory_IsComparedAfterNormalization()
+    {
+        Assert.True(ClaudeAuthVerifier.SameDirectory("/tmp/profil-a/", "/tmp/profil-a"));
+        Assert.False(ClaudeAuthVerifier.SameDirectory("/tmp/profil-a", "/tmp/profil-b"));
+        if (OperatingSystem.IsWindows())
+        {
+            // La CLI peut rapporter des barres obliques ou une autre casse que celles saisies dans le Workshop.
+            Assert.True(ClaudeAuthVerifier.SameDirectory(@"C:\Users\Moi\AppData\Local\UnityWorkshop\claude-profiles\qa", "c:/users/moi/AppData/Local/UnityWorkshop/claude-profiles/qa/"));
+            var c = Interpret("""{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","configDirectory":"C:/Profils/qa"}""", configDir: @"C:\Profils\qa");
+            Assert.Equal(AuthState.Verified, c.State);
+        }
+    }
+
+    [Fact]
     public void SubscriptionLogin_WithoutExtraUsageConfirmation_StaysManual()
     {
         var profile = new AgentProfile { Mode = AgentMode.ClaudeCode, ConfigDir = "/tmp/profil-a" };

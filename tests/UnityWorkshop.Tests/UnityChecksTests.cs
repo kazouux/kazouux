@@ -14,7 +14,7 @@ public class UnityChecksTests
         var exe = Path.Combine(root, version, "Editor", "Unity");
         Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
         File.Copy(Path.Combine(Sandbox.RepoRoot, "tests", "fakes", "fake-unity.sh"), exe);
-        File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         var service = new WorkshopService(sb.Store, Sandbox.RepoRoot, new UnityLocator(new[] { root }));
         return (sb, service, root);
     }

@@ -71,7 +71,7 @@ public sealed class ClaudeAuthVerifier
         var cfg = _config();
         foreach (var other in cfg.Agents.Values.Where(a => a.Role != profile.Role && a.Mode == AgentMode.ClaudeCode && !string.IsNullOrWhiteSpace(a.ConfigDir)))
         {
-            if (string.Equals(Path.GetFullPath(other.ConfigDir!).TrimEnd('\\', '/'), configDir.TrimEnd('\\', '/'), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            if (SameDirectory(other.ConfigDir!, configDir))
             {
                 check.Findings.Add($"[Vérifié] Le dossier est partagé avec {other.Label} ({RoleInfo.Name(other.Role)}).");
                 return Done(check, AuthState.Refused, "Deux agents utilisent le même dossier de configuration : l'association à un abonnement distinct n'est pas garantie.");
@@ -110,6 +110,20 @@ public sealed class ClaudeAuthVerifier
         return Interpret(check, status, profile, configDir);
     }
 
+    /// <summary>Compare deux dossiers après normalisation (séparateurs, chemin complet ; casse ignorée sous Windows).</summary>
+    internal static bool SameDirectory(string a, string b)
+    {
+        static string N(string p) => Path.GetFullPath(p.Trim()).TrimEnd('\\', '/');
+        try
+        {
+            return string.Equals(N(a), N(b), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
+    }
+
     internal static AuthCheck Interpret(AuthCheck check, JsonNode? status, AgentProfile profile, string configDir)
     {
         var loggedIn = status?["loggedIn"]?.GetValueKind() == JsonValueKind.True;
@@ -141,7 +155,7 @@ public sealed class ClaudeAuthVerifier
         check.Findings.Add($"[Vérifié] Connexion par abonnement Claude (méthode « {check.AuthMethod} », fournisseur « {check.ApiProvider} »).");
 
         if (check.ConfigDirectoryReported != null &&
-            !string.Equals(Path.GetFullPath(check.ConfigDirectoryReported).TrimEnd('\\', '/'), configDir.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+            !SameDirectory(check.ConfigDirectoryReported, configDir))
         {
             check.Findings.Add($"[Vérifié] La CLI utilise {check.ConfigDirectoryReported} au lieu de {configDir}.");
             return Done(check, AuthState.Refused, "L'isolation du profil n'est pas effective.");
