@@ -299,3 +299,79 @@ public class PipelineTests
         Assert.Equal(MissionStatus.Pending, run.Missions[1].Status);
     }
 }
+
+/// <summary>Comportement avec la configuration par défaut de Git pour Windows (core.autocrlf=true).</summary>
+[Collection("pipeline")]
+public class LineEndingTests
+{
+    /// <summary>Fichier de configuration Git globale temporaire : même priorité que la configuration de Git pour Windows.</summary>
+    private sealed class GitConfigOverride : IDisposable
+    {
+        private readonly string? _previous = Environment.GetEnvironmentVariable("GIT_CONFIG_GLOBAL");
+        private readonly string _file = Path.Combine(Path.GetTempPath(), "uw-gitconfig-" + Guid.NewGuid().ToString("N"));
+        public GitConfigOverride(string section, string key, string value)
+        {
+            File.WriteAllText(_file, $"[{section}]\n\t{key} = {value}\n");
+            Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", _file);
+        }
+        public void Dispose()
+        {
+            Environment.SetEnvironmentVariable("GIT_CONFIG_GLOBAL", _previous);
+            try { File.Delete(_file); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public async Task AutoCrlf_UntouchedFilesAreNeverCommittedAsChanged()
+    {
+        using var crlf = new GitConfigOverride("core", "autocrlf", "true");
+        using var sb = new Sandbox();
+        var git = new GitService();
+        var project = Path.Combine(sb.Root, "p");
+        Directory.CreateDirectory(project);
+        File.WriteAllText(Path.Combine(project, "A.cs"), "a\nb\nc\n");
+        File.WriteAllText(Path.Combine(project, "B.cs"), "x\ny\n");
+        await git.InitAsync(project, "base");
+        var baseCommit = (await git.HeadAsync(project))!;
+        var (wt, _, _) = await git.CreateIsolatedWorktreeAsync(project, Path.Combine(sb.Root, "wt"), "workshop/t", baseCommit);
+        Assert.Contains("\r\n", File.ReadAllText(Path.Combine(wt, "B.cs")));
+
+        // Un agent modifie A.cs ; B.cs est seulement relu (date changée), comme le fait un éditeur ou Unity.
+        File.WriteAllText(Path.Combine(wt, "A.cs"), "a\nb\nNEW\nc\n");
+        File.SetLastWriteTimeUtc(Path.Combine(wt, "B.cs"), DateTime.UtcNow.AddMinutes(1));
+        await git.CommitAllAsync(wt, "M1");
+
+        var diff = await git.DiffAsync(wt, baseCommit);
+        Assert.Equal(new[] { "A.cs" }, diff.Files.Select(f => f.Path).ToArray());
+        var (ok, msg) = await git.ApplyPatchAsync(project, await git.BinaryPatchAsync(wt, baseCommit, "HEAD"), null);
+        Assert.True(ok, msg);
+        Assert.Contains("NEW", File.ReadAllText(Path.Combine(project, "A.cs")));
+    }
+
+    [Fact]
+    public async Task AutoCrlf_OnlyAgentFilesAreInTheDiff_AndIntegrationApplies()
+    {
+        using var crlf = new GitConfigOverride("core", "autocrlf", "true");
+        using var sb = new Sandbox();
+        var project = await sb.PrepareDemoAsync();
+        sb.SetAgents(AgentMode.Simulated);
+        await sb.ImportDashPlanAsync();
+        await sb.RunToIdleAsync();
+        var run = sb.Service.ActiveRun!;
+        Assert.Equal(RunStatus.Completed, run.Status);
+
+        // La copie de travail est bien extraite en CRLF : le réglage est actif.
+        Assert.Contains("\r\n", File.ReadAllText(Path.Combine(run.WorktreePath!, "Assets", "Scripts", "PlayerController.cs")));
+
+        var diff = (await sb.Service.DiffAsync())!;
+        Assert.DoesNotContain(diff.Files, f => f.Path == "Assets/Scripts/PlayerController.cs");
+        Assert.DoesNotContain(diff.Files, f => f.Path == "Packages/manifest.json");
+        Assert.Contains(diff.Files, f => f.Path == "Assets/Scripts/DemoInput.cs");
+
+        var msg = await sb.Service.IntegrateAsync();
+        Assert.Contains("non committées", msg);
+        Assert.Contains("DashPressed", File.ReadAllText(Path.Combine(project, "Assets", "Scripts", "DemoInput.cs")));
+        var status = await new GitService().StatusAsync(project);
+        Assert.DoesNotContain(status.Changes, c => c.Contains("PlayerController.cs"));
+    }
+}

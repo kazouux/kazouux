@@ -13,7 +13,9 @@ public sealed record GitDiff(IReadOnlyList<DiffFile> Files, string Stat, string 
 public sealed class GitService
 {
     // Identité utilisée uniquement pour les commits du Workshop dans ses worktrees (adresse non routable).
-    private static readonly string[] Identity = { "-c", "user.name=Unity Workshop", "-c", "user.email=workshop@localhost.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false" };
+    private static readonly string[] Identity = { "-c", "user.name=Unity Workshop", "-c", "user.email=workshop@localhost.invalid", "-c", "commit.gpgsign=false" };
+    // Les fins de ligne suivent la configuration Git de l'utilisateur (core.autocrlf) pour TOUTES les commandes :
+    // forcer une valeur pour les seuls commits ferait apparaître des fichiers intacts comme modifiés sous Windows.
 
     public async Task<ProcessResult> GitAsync(string dir, IEnumerable<string> args, CancellationToken ct = default, string? stdin = null, string? logFile = null)
     {
