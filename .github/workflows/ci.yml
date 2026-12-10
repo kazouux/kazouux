@@ -17,6 +17,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -26,7 +27,11 @@ jobs:
         with:
           node-version: 22
       - name: Tests du Workshop
-        run: dotnet test --nologo
+        run: dotnet test --nologo --blame-hang-timeout 4m --blame-hang-dump-type none --logger "console;verbosity=normal"
+      - name: Journal de blocage éventuel
+        if: failure()
+        shell: bash
+        run: find . -name 'Sequence_*.xml' -path '*TestResults*' -exec cat {} \; || true
       - name: Scripts PowerShell lisibles par Windows PowerShell 5.1
         if: runner.os == 'Windows'
         shell: powershell
