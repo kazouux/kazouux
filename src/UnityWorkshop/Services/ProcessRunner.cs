@@ -56,11 +56,7 @@ public static class ProcessRunner
             else psi.Environment[key] = value;
         }
 
-        var stdout = new StringBuilder();
-        var stderr = new StringBuilder();
         using var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        proc.OutputDataReceived += (_, e) => { if (e.Data != null) lock (stdout) stdout.AppendLine(e.Data); };
-        proc.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (stderr) stderr.AppendLine(e.Data); };
 
         var started = DateTimeOffset.Now;
         try
@@ -73,8 +69,10 @@ public static class ProcessRunner
             WriteLog(spec, started, -1, "", msg, false, false);
             return new ProcessResult(-1, "", msg, false, false);
         }
-        proc.BeginOutputReadLine();
-        proc.BeginErrorReadLine();
+        // Lecture brute, octet pour octet : une lecture ligne à ligne remplacerait les fins de ligne
+        // par celles de la plateforme (\r\n sous Windows) et abîmerait les patchs produits par git diff.
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stderrTask = proc.StandardError.ReadToEndAsync(CancellationToken.None);
         if (spec.StandardInput != null)
         {
             await proc.StandardInput.WriteAsync(spec.StandardInput);
@@ -95,14 +93,19 @@ public static class ProcessRunner
             try { proc.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
             try { await proc.WaitForExitAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(15)); } catch (TimeoutException) { }
         }
-        proc.WaitForExit(2000); // vide les tampons de sortie
-
         var code = proc.HasExited ? proc.ExitCode : -1;
-        string o, e2;
-        lock (stdout) o = stdout.ToString();
-        lock (stderr) e2 = stderr.ToString();
+        // Un processus petit-enfant peut garder les tubes ouverts : on n'attend pas indéfiniment.
+        var o = await ReadOrEmptyAsync(stdoutTask);
+        var e2 = await ReadOrEmptyAsync(stderrTask);
         WriteLog(spec, started, code, o, e2, timedOut, cancelled);
         return new ProcessResult(code, o, e2, timedOut, cancelled);
+    }
+
+    private static async Task<string> ReadOrEmptyAsync(Task<string> read)
+    {
+        try { return await read.WaitAsync(TimeSpan.FromSeconds(5)); }
+        catch (TimeoutException) { return ""; }
+        catch (IOException) { return ""; }
     }
 
     private static void WriteLog(ProcessSpec spec, DateTimeOffset started, int code, string stdout, string stderr, bool timedOut, bool cancelled)

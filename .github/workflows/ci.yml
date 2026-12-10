@@ -26,22 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Diagnostic temporaire (Git pour Windows)
-        if: runner.os == 'Windows'
-        shell: bash
-        continue-on-error: true
-        run: |
-          git config --show-origin --get-all core.autocrlf || true
-          t=$(mktemp -d); cp -r demo/WorkshopDemo "$t/p"; cd "$t/p"
-          git init -q && git add -A && git -c user.name=t -c user.email=t@t.invalid -c core.autocrlf=false commit -qm base
-          git worktree add -q ../wt -b w; cd ../wt
-          git ls-files --eol Assets/Scripts/DemoInput.cs
-          cp "$GITHUB_WORKSPACE/demo/scenarios/dash/gameplay/files/Assets/Scripts/DemoInput.cs" Assets/Scripts/DemoInput.cs
-          git add -A && git -c user.name=t -c user.email=t@t.invalid -c core.autocrlf=false commit -qm m1
-          git diff --stat HEAD~1 HEAD
-          cd ../p; git diff --binary HEAD w > ../x.patch; od -c ../x.patch | head -30
-          git apply --check --3way -v ../x.patch; echo "apply=$?"
-          git ls-files --eol Assets/Scripts/DemoInput.cs; od -c Assets/Scripts/DemoInput.cs | sed -n 40,60p
       - name: Tests du Workshop
         run: dotnet test --nologo --blame-hang-timeout 4m --blame-hang-dump-type none --logger "console;verbosity=normal"
       - name: Journal de blocage éventuel

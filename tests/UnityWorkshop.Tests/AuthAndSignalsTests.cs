@@ -162,4 +162,17 @@ public class ProcessRunnerTests
         Assert.Equal(0, r.ExitCode);
         Assert.Equal("ed7fcf9c8d182da1e9334db446f7828f9da2d939", r.Stdout.Trim());
     }
+
+    [Fact]
+    public async Task StandardOutput_IsReturnedByteForByte_WithOriginalLineEndings()
+    {
+        // Sous Windows, une lecture ligne à ligne transformait chaque \n en \r\n (patchs refusés par git apply).
+        var r = await ProcessRunner.RunAsync(new ProcessSpec
+        {
+            FileName = "node",
+            Arguments = new[] { "-e", "process.stdout.write('a\\r\\nb\\nc é')" },
+        });
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal("a\r\nb\nc é", r.Stdout);
+    }
 }
