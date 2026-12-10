@@ -1,5 +1,7 @@
 # Unity Workshop
 
+[![CI](https://github.com/kazouux/kazouux/actions/workflows/ci.yml/badge.svg)](https://github.com/kazouux/kazouux/actions/workflows/ci.yml)
+
 Atelier de création de jeux Unity piloté depuis une conversation ChatGPT (le **Lead**), avec trois agents Claude spécialisés :
 
 | Rôle | Session | Travail |
@@ -15,25 +17,28 @@ Le Workshop est une application web locale (ASP.NET Core, .NET 10) qui gère le 
 
 ## 1. Installer sur le PC (Windows 11)
 
-Prérequis gratuits : Git, SDK .NET 10, Unity Hub avec un éditeur Unity 6 (6000.0.x). Claude Code est facultatif : il n'est nécessaire que pour l'automatisation.
-
 ```powershell
-winget install Git.Git
-winget install Microsoft.DotNet.SDK.10
 cd $HOME\Projets
 git clone https://github.com/kazouux/kazouux.git
 cd kazouux
-git checkout claude/charming-dijkstra-5tz72a
-# Dépôt déjà cloné : git fetch origin claude/charming-dijkstra-5tz72a ; git checkout claude/charming-dijkstra-5tz72a
+git checkout claude/charming-dijkstra-5tz72a   # tant que la PR n'est pas fusionnée dans main
 ```
 
+Pas encore de Git ? Téléchargez le dépôt en ZIP depuis GitHub (bouton **Code → Download ZIP**) et décompressez-le. L'installateur ajoutera Git ensuite.
+
+Double-cliquez ensuite sur **`Installer Unity Workshop.cmd`**. Il installe gratuitement, avec `winget`, ce qui manque : Git et le SDK .NET 10 (obligatoires). Il propose aussi Unity Hub et Claude Code (installateur officiel, utile seulement pour automatiser les agents), puis crée un raccourci **Unity Workshop** sur le Bureau. Vous pouvez le relancer sans risque.
+
+Dans Unity Hub, installez un éditeur **Unity 6 (6000.0.x)**. Le Workshop utilise automatiquement la version 6000.0 installée et aligne la démo dessus.
+
 ## 2. Démarrer
+
+Double-cliquez sur le raccourci **Unity Workshop** du Bureau, ou sur `Unity Workshop.cmd` dans le dossier du dépôt. Équivalent en ligne de commande :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-Workshop.ps1
 ```
 
-Le navigateur s'ouvre sur <http://127.0.0.1:5178>, une adresse accessible uniquement depuis ce PC. Choisissez ensuite **Utiliser le projet de démonstration** ou indiquez le dossier d'un projet Unity existant. Le Workshop affiche la version du projet, l'éditeur détecté (ou vous laisse choisir `Unity.exe`), l'état Git et les connexions.
+Le navigateur s'ouvre sur <http://127.0.0.1:5178>, une adresse accessible uniquement depuis ce PC. Si le Workshop tourne déjà, le raccourci rouvre simplement le navigateur. Le bandeau **Prochaine étape** indique toujours quoi faire. Commencez par **Utiliser le projet de démonstration** ou indiquez le dossier d'un projet Unity existant. Le Workshop affiche la version du projet, l'éditeur détecté (ou vous laisse choisir `Unity.exe`), l'état Git et les connexions.
 
 ## 3. Associer les trois sessions Claude
 
@@ -52,6 +57,8 @@ Puis, dans le Workshop, ouvrez **Connexions → Associer les sessions Claude**. 
 L'association est enregistrée et conservée au redémarrage. Si un quota est épuisé, la mission attend « En attente de quota » : **aucun autre compte n'est utilisé à sa place**.
 
 ## 4. Échanger avec le Lead (ChatGPT)
+
+Une seule fois : cliquez sur **copier les instructions du Lead** (carte Lead — ChatGPT), puis collez-les dans les instructions d'un projet ChatGPT. Pas à pas : [docs/LEAD-CHATGPT.md](docs/LEAD-CHATGPT.md).
 
 1. **Copier le résumé du projet pour le Lead**, puis collez-le dans votre conversation ChatGPT avec votre consigne, par exemple « Ajoute un dash au joueur avec un cooldown réglable dans l'Inspector ».
 2. Le Lead répond avec un plan JSON. Collez sa réponse dans le Workshop, cliquez sur **Vérifier** (champs manquants et dépendances invalides sont signalés), puis sur **Importer**.
@@ -87,8 +94,10 @@ Procédure courte et journal à remplir : [docs/VALIDATION-WINDOWS.md](docs/VALI
 ## Développement
 
 ```powershell
-dotnet test            # tests du Workshop (agents simulés, faux claude)
+dotnet test            # tests du Workshop (agents simulés, faux claude, faux Unity)
 ```
+
+L'intégration continue (GitHub Actions, gratuite pour un dépôt public) lance ces tests sous Ubuntu et Windows. Sous Windows, elle vérifie aussi que les scripts PowerShell sont lisibles par Windows PowerShell 5.1 et que l'application démarre et prépare la démo. Elle n'a ni Unity ni compte Claude : ces validations restent à faire sur votre PC.
 
 | Dossier | Contenu |
 |---|---|
@@ -96,7 +105,8 @@ dotnet test            # tests du Workshop (agents simulés, faux claude)
 | `tests/UnityWorkshop.Tests` | Tests xUnit, faux exécutable `claude` dans `tests/fakes` |
 | `demo/WorkshopDemo` | Projet Unity de démonstration (joueur contrôlable, générateur de scène) |
 | `demo/scenarios/dash` | Plan d'exemple et solution de référence utilisée par les agents simulés |
-| `scripts` | Scripts PowerShell : démarrage, profils Claude, validation |
+| `scripts` | Scripts PowerShell : installation, démarrage, profils Claude, validation |
+| `Unity Workshop.cmd`, `Installer Unity Workshop.cmd` | Lanceurs en double-clic |
 | `config/workshop.example.json` | Configuration d'exemple sans secret (le Workshop écrit la vraie dans `%LOCALAPPDATA%\UnityWorkshop\workshop.local.json`) |
 
 Limites de la V1 : un projet actif et une exécution à la fois ; pas de connecteur ChatGPT automatique ; le mode Claude Code n'a pas encore été validé avec de vrais abonnements.

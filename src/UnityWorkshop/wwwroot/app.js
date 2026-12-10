@@ -239,6 +239,44 @@ function renderRun(s) {
   $("events").innerHTML = run.events.slice().reverse().map((e) => `<li><time>${fmtTime(e.at)}</time>${esc(e.message)}</li>`).join("");
 }
 
+// Bandeau « Prochaine étape » : une seule action conseillée, déduite de l'état.
+function nextStep(s) {
+  const p = s.project;
+  const run = s.run;
+  if (!p) return ["", "Choisissez un projet : ouvrez « Changer de projet ou d'éditeur » puis cliquez sur « Utiliser le projet de démonstration », ou indiquez le dossier de votre projet Unity."];
+  if (!p.git.isRepo) return ["warn", "Ce projet n'est pas suivi par Git : cliquez sur « Initialiser Git » (Projet actif → Changer de projet). Le Workshop en a besoin pour isoler le travail des agents."];
+  const noUnity = !p.editor.path ? "Unity est introuvable : installez Unity 6 depuis Unity Hub ou indiquez Unity.exe. En attendant, les vérifications Unity seront « Indisponible »." : "";
+  if (!run || run.status === "archived")
+    return [noUnity ? "warn" : "", "Cliquez sur « Copier le résumé du projet pour le Lead », collez-le dans ChatGPT avec votre consigne, puis collez sa réponse (plan JSON) et cliquez sur « Importer ».", noUnity];
+  const agents = Object.fromEntries(s.agents.map((a) => [a.role, a]));
+  const who = (m) => `${agents[m.role]?.label || m.role} (${agents[m.role]?.roleName || ""})`;
+  const running = run.missions.find((m) => m.status === "running");
+  if (s.isRunning) return ["", running ? `${running.id} est en cours avec ${who(running)}. Vous pouvez arrêter à tout moment : le travail déjà terminé est conservé.` : "Exécution en cours…"];
+  if (run.status === "ready") return ["", "Le plan est importé. Vérifiez les missions et les agents, puis cliquez sur « Lancer ».", noUnity];
+  const manual = run.missions.find((m) => m.status === "waitingManual");
+  if (manual) return ["warn", `Relais manuel pour ${manual.id} (${who(manual)}) : « Copier la fiche de mission », « Copier la commande de session », lancez la session, puis collez le résultat de l'agent sous la mission.`];
+  const quota = run.missions.find((m) => m.status === "waitingQuota");
+  if (quota) return ["warn", `${quota.id} attend le quota de ${who(quota)}. ${quota.quotaResetText || "Le fournisseur n'a pas indiqué l'heure de réinitialisation."} Cliquez sur « Reprendre » quand le quota est disponible. Aucun autre compte n'est utilisé à sa place.`];
+  const interrupted = run.missions.find((m) => m.status === "interrupted");
+  if (interrupted || run.status === "paused") return ["warn", "L'exécution est en pause. Cliquez sur « Reprendre » : les missions terminées ne sont pas rejouées."];
+  if (run.status === "blocked") return ["warn", "Une mission est bloquée. Cliquez sur « Copier le compte rendu pour le Lead » et collez-le dans ChatGPT : il peut proposer une correction ciblée (2 au maximum par mission) à importer avec la case « Plan de correction »."];
+  if (run.status === "completed" && !run.integrated) {
+    const failed = run.checks.some((c) => c.status === "failed");
+    return [failed ? "warn" : "ok", failed
+      ? "Terminé, mais une vérification a échoué (voir Résultats). Copiez le compte rendu pour le Lead : il peut demander une correction."
+      : "Terminé. Copiez le compte rendu pour le Lead, cliquez sur « Essayer dans Unity » pour l'essai en jeu, puis « Intégrer dans le projet » si le résultat vous convient.", noUnity];
+  }
+  if (run.integrated) return ["ok", "Modifications intégrées dans le projet (sans commit : relisez-les dans Git). Cliquez sur « Archiver » pour préparer la prochaine consigne."];
+  return ["", "Consultez les missions ci-dessous."];
+}
+
+function renderNextStep(s) {
+  const [cls, text, note] = nextStep(s);
+  const el = $("nextStep");
+  el.className = "next-step " + (cls || "");
+  el.innerHTML = `<span class="label">Prochaine étape</span><span>${esc(text)}${note ? `<span class="note">${esc(note)}</span>` : ""}</span>`;
+}
+
 async function refreshDiff(force = false) {
   const run = state?.run;
   if (!run || !run.worktreePath || state.isRunning) return;
@@ -264,6 +302,7 @@ async function refresh() {
     renderProject(data);
     renderConnections(data);
     renderRun(data);
+    renderNextStep(data);
     await refreshDiff();
   } catch (e) {
     console.error(e);
@@ -298,6 +337,12 @@ const actions = {
   async setUnity() {
     const { data } = await api("POST", "/unity/editor", { path: $("unityPath").value });
     toast(data.message);
+  },
+  async copyLeadInstructions() {
+    const res = await fetch("/lead-instructions.txt");
+    if (!res.ok) throw new Error("Instructions introuvables.");
+    await copyText(await res.text());
+    toast("Instructions copiées : collez-les dans les instructions d'un projet ChatGPT (ou au début d'une conversation).");
   },
   async copyBriefing() {
     const { data } = await api("GET", "/lead/briefing");
@@ -415,6 +460,7 @@ document.addEventListener("click", async (ev) => {
   if (!el || busy) return;
   const fn = actions[el.dataset.action];
   if (!fn) return;
+  if (el.tagName === "A") ev.preventDefault();
   busy = true;
   el.disabled = true;
   try {

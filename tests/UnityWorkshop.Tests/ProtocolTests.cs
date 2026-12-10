@@ -151,3 +151,27 @@ public class ConfigExampleTests
         Assert.DoesNotMatch(@"sk-|apiKey|token|password|@", text);
     }
 }
+
+public class DocsTests
+{
+    [Fact]
+    public void LeadGuide_ContainsExactInstructionsCopiedByTheUi()
+    {
+        var instructions = File.ReadAllText(Path.Combine(Sandbox.RepoRoot, "src", "UnityWorkshop", "wwwroot", "lead-instructions.txt")).Replace("\r\n", "\n").Trim();
+        var doc = File.ReadAllText(Path.Combine(Sandbox.RepoRoot, "docs", "LEAD-CHATGPT.md")).Replace("\r\n", "\n");
+        Assert.Contains("```text\n" + instructions + "\n```", doc);
+        // Les instructions décrivent les formats réellement acceptés par le Workshop.
+        Assert.Contains(Protocol.PlanFormat, instructions);
+        Assert.Contains("\"kind\": \"correction\"", instructions);
+        Assert.Contains($"Au plus {Protocol.MaxCorrectionsPerMission} corrections", instructions);
+        foreach (var role in new[] { "gameplay", "integration", "qa" }) Assert.Contains($"\"{role}\"", instructions);
+    }
+
+    [Fact]
+    public void ExamplePlan_IsValidAgainstTheProtocol()
+    {
+        var plan = File.ReadAllText(Path.Combine(Sandbox.RepoRoot, "demo", "scenarios", "dash", "plan.example.json"));
+        var v = Protocol.ValidatePlan(plan, currentHead: null, activeRun: null);
+        Assert.True(v.Ok, string.Join("; ", v.Errors.Select(e => e.Message)));
+    }
+}

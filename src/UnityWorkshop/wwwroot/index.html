@@ -20,12 +20,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <div id="nextStep" class="next-step" role="status" aria-live="polite"></div>
+
   <main class="layout">
     <!-- Colonne gauche : projet, connexions, Lead -->
     <div class="col">
       <section class="card" id="projectCard">
         <h2>Projet actif</h2>
-        <div id="projectInfo" class="kv"><p class="muted">Aucun projet sélectionné.</p></div>
+        <div id="projectInfo"><p class="muted">Aucun projet sélectionné.</p></div>
         <details class="tools">
           <summary>Changer de projet ou d'éditeur</summary>
           <label for="projectPath">Dossier du projet Unity</label>
@@ -47,6 +49,7 @@
 
       <section class="card">
         <h2>Lead — ChatGPT</h2>
+        <p class="muted small">Première fois : <a href="#" data-action="copyLeadInstructions">copier les instructions du Lead</a> et les coller dans les instructions d'un projet ChatGPT.</p>
         <ol class="steps">
           <li>
             <button data-action="copyBriefing">Copier le résumé du projet pour le Lead</button>

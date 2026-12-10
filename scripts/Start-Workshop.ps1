@@ -28,14 +28,14 @@ $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 $sdks = @()
 if ($dotnet) { $sdks = @(& dotnet --list-sdks 2>$null | Where-Object { $_ -match '^10\.' }) }
 if ($sdks.Count -eq 0) {
-    Write-Host "SDK .NET 10 introuvable. Installez-le (gratuit) puis relancez ce script :" -ForegroundColor Yellow
-    Write-Host "  winget install Microsoft.DotNet.SDK.10"
+    Write-Host "SDK .NET 10 introuvable. Lancez l'installateur (gratuit) puis relancez ce script :" -ForegroundColor Yellow
+    Write-Host "  powershell -ExecutionPolicy Bypass -File `"$repo\scripts\Install-Workshop.ps1`""
     exit 1
 }
 
 # 2. Git
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Write-Host "Git est introuvable. Installez-le : winget install Git.Git" -ForegroundColor Yellow
+    Write-Host "Git est introuvable. Lancez l'installateur : scripts\Install-Workshop.ps1" -ForegroundColor Yellow
     exit 1
 }
 
@@ -50,6 +50,16 @@ foreach ($name in $sensitive) {
 
 if ($DataDir) { $env:UNITY_WORKSHOP_DATA = $DataDir }
 $url = "http://127.0.0.1:$Port"
+
+# Déjà démarré (par exemple double-clic répété) : ouvrir simplement le navigateur.
+try {
+    $probe = Invoke-WebRequest -Uri "$url/api/state" -UseBasicParsing -TimeoutSec 2
+    if ($probe.StatusCode -eq 200) {
+        Write-Step "Unity Workshop tourne déjà : $url"
+        if (-not $NoBrowser) { Start-Process $url }
+        exit 0
+    }
+} catch { }
 
 Push-Location $repo
 try {

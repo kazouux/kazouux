@@ -11,7 +11,8 @@ namespace UnityWorkshop.Tests;
 [Collection("pipeline")]
 public class ClaudeCodeRunnerTests
 {
-    private static readonly string Fake = Path.Combine(Sandbox.RepoRoot, "tests", "fakes", "fake-claude.mjs");
+    // Sous Windows, le faux passe par un shim .cmd, comme une installation npm de Claude Code.
+    private static readonly string Fake = Path.Combine(Sandbox.RepoRoot, "tests", "fakes", OperatingSystem.IsWindows() ? "claude.cmd" : "fake-claude.mjs");
 
     private static string Profile(Sandbox sb, AgentRole role, object behaviour)
     {
@@ -43,7 +44,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task EachAgentUsesItsOwnProfile_AndNeverReceivesApiKeys()
     {
-        if (OperatingSystem.IsWindows()) return; // le faux exécutable est un script node à shebang
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, _ => new { authMethod = "claude.ai" });
@@ -78,7 +78,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task QuotaFromCli_PausesWithProviderResetTime_ThenResumesSameSession()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, r => r == AgentRole.Gameplay ? new { modes = new[] { "quota", "ok" }, resetUnix = 1893456000 } : new { });
@@ -103,7 +102,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task BillingSignal_CutsAutomationForThatAgent()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, r => r == AgentRole.Gameplay ? new { mode = "billing" } : new { });
@@ -125,7 +123,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task ApiKeyLogin_IsRefusedBeforeAnyLaunch()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, _ => new { authMethod = "api_key" });
@@ -140,7 +137,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task SharedProfileDirectory_IsRefused()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, _ => new { });
@@ -153,7 +149,6 @@ public class ClaudeCodeRunnerTests
     [Fact]
     public async Task StopKillsTheAgentProcess_AndMarksMissionInterrupted()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var sb = new Sandbox();
         await sb.PrepareDemoAsync();
         UseClaudeCode(sb, r => r == AgentRole.Gameplay ? new { modes = new[] { "hang", "ok" } } : new { });
