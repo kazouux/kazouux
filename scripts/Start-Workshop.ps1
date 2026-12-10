@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Démarre Unity Workshop sur Windows et ouvre le navigateur.
 

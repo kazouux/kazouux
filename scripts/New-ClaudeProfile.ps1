@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Crée et connecte le profil Claude Code d'un agent (un abonnement par agent).
 

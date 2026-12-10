@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Validation locale sous Windows : outils, tests du Workshop, détection d'Unity, profils Claude, compilation et tests de la démo.
 
