@@ -146,3 +146,20 @@ public class AuthAndSignalsTests
         Assert.Equal("Read,Glob,Grep", args[args.ToList().IndexOf("--allowedTools") + 1]);
     }
 }
+
+public class ProcessRunnerTests
+{
+    [Fact]
+    public async Task StandardInput_IsSentAsUtf8WithoutBom_OnEveryPlatform()
+    {
+        // Hachage git des octets UTF-8 exacts : une autre page de code ou un BOM le changerait.
+        var r = await ProcessRunner.RunAsync(new ProcessSpec
+        {
+            FileName = "git",
+            Arguments = new[] { "hash-object", "--stdin" },
+            StandardInput = "Déplacement : ZQSD ou flèches — été",
+        });
+        Assert.Equal(0, r.ExitCode);
+        Assert.Equal("ed7fcf9c8d182da1e9334db446f7828f9da2d939", r.Stdout.Trim());
+    }
+}

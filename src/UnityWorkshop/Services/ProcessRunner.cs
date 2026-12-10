@@ -40,6 +40,9 @@ public static class ProcessRunner
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
+            // UTF-8 sans BOM : sinon Windows utilise la page de code de la console et abîme
+            // les accents des patchs (git apply) et des consignes envoyées à Claude Code.
+            StandardInputEncoding = spec.StandardInput != null ? new UTF8Encoding(false) : null,
         };
         if (raw != null) psi.Arguments = raw;
         else foreach (var a in args) psi.ArgumentList.Add(a);
