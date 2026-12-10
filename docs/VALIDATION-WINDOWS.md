@@ -23,7 +23,7 @@ Rapport : `%LOCALAPPDATA%\UnityWorkshop\validation\validation-<date>.md`. Ce dos
 
 | # | Étape | Attendu |
 |---|---|---|
-| 1 | `.\scripts\Start-Workshop.ps1` | Le navigateur s'ouvre sur http://127.0.0.1:5178 |
+| 1 | Double-clic sur `Unity Workshop.cmd` (ou le raccourci du Bureau) | Le navigateur s'ouvre sur http://127.0.0.1:5178 ; un second double-clic rouvre simplement le navigateur |
 | 2 | Projet actif → « Utiliser le projet de démonstration » | Version 6000.0.x, éditeur détecté, Git propre, scène générée |
 | 3 | `.\scripts\New-ClaudeProfile.ps1 -Role gameplay`, puis `integration`, puis `qa`, chacun avec son compte | `claude auth status` affiche une connexion claude.ai et le dossier du profil |
 | 4 | Connexions → associer chaque agent (mode Claude Code, dossier, confirmation de facturation) → Vérifier | « Automatisation autorisée » pour chacun, ou état réel affiché |
