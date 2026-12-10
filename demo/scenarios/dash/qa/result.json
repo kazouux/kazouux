@@ -1,0 +1,8 @@
+{
+  "status": "done",
+  "summary": "Diff relu : le dash respecte les critères (déclenchement par Maj via DemoInput, cooldown sérialisé et modifiable dans l'Inspector, second dash refusé tant que le délai n'est pas écoulé). Aucune régression visible sur le déplacement.",
+  "checks": [
+    { "name": "Relecture du diff et des critères d'acceptation", "status": "passed" },
+    { "name": "Essai en jeu", "status": "not_run", "details": "Impossible pour l'agent : à faire par l'utilisateur dans Unity." }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "status": "done",
+  "summary": "Dash implémenté : PlayerDash (cooldown, distance et durée réglables dans l'Inspector) déplace le joueur via le CharacterController de PlayerController. L'action est ajoutée à DemoInput (Maj). La logique du délai est isolée dans DashCooldown, testée en EditMode.",
+  "filesChanged": [
+    "Assets/Scripts/DemoInput.cs",
+    "Assets/Scripts/DashCooldown.cs",
+    "Assets/Scripts/PlayerDash.cs",
+    "Assets/Tests/EditMode/DashCooldownTests.cs"
+  ],
+  "checks": [
+    { "name": "Relecture : réutilisation de DemoInput et de PlayerController.Controller", "status": "passed" },
+    { "name": "Compilation et tests Unity", "status": "not_run", "details": "Exécutés par le Workshop." }
+  ],
+  "notes": "Le délai démarre au début du dash ; une nouvelle valeur s'applique au dash suivant."
+}
