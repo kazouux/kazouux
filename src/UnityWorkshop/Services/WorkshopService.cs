@@ -135,6 +135,8 @@ public sealed class WorkshopService
         if (!Directory.Exists(Path.Combine(dest, ".git")))
         {
             CopyDirectory(DemoSource, dest);
+            var aligned = AlignDemoVersion(dest);
+            if (aligned != null) messages.Add(aligned);
             await _git.InitAsync(dest, "Démo Unity Workshop : état initial");
             messages.Add($"Démo copiée dans {dest} et versionnée avec Git.");
         }
@@ -841,6 +843,8 @@ public sealed class WorkshopService
         var dirChanged = !string.Equals(p.ConfigDir, incoming.ConfigDir, StringComparison.Ordinal);
         p.Mode = incoming.Mode;
         p.ConfigDir = string.IsNullOrWhiteSpace(incoming.ConfigDir) ? null : incoming.ConfigDir.Trim().Trim('"');
+        // Mode Claude Code sans dossier : dossier par défaut, celui que crée scripts\New-ClaudeProfile.ps1.
+        if (p.Mode == AgentMode.ClaudeCode && p.ConfigDir == null) p.ConfigDir = DefaultProfileDir(role);
         p.ExpectedAccount = string.IsNullOrWhiteSpace(incoming.ExpectedAccount) ? null : incoming.ExpectedAccount.Trim();
         p.SimulationScenario = string.IsNullOrWhiteSpace(incoming.SimulationScenario) ? "normal" : incoming.SimulationScenario;
         // Changer de dossier (donc potentiellement de compte) impose de confirmer à nouveau les réglages de facturation.
@@ -862,6 +866,22 @@ public sealed class WorkshopService
     }
 
     // ------------------------------------------------------------------ utilitaires
+
+    public string DefaultProfileDir(AgentRole role) => Path.Combine(_store.ProfilesDir, role.ToString().ToLowerInvariant());
+
+    /// <summary>
+    /// Aligne la version de la démo sur le Unity 6 installé le plus récent, pour éviter l'avertissement
+    /// de version à l'ouverture. Sans Unity 6 installé, la version d'origine est conservée.
+    /// </summary>
+    private string? AlignDemoVersion(string demoDir)
+    {
+        var current = UnityProject.Read(demoDir).Version;
+        if (_config.UnityEditorPath != null || current == null) return null;
+        var best = _locator.FindInstalled().FirstOrDefault(c => c.Version.StartsWith("6000.", StringComparison.Ordinal));
+        if (best == null || best.Version == current) return null;
+        File.WriteAllText(Path.Combine(demoDir, "ProjectSettings", "ProjectVersion.txt"), $"m_EditorVersion: {best.Version}\n");
+        return $"Démo alignée sur Unity {best.Version}, installé sur ce PC.";
+    }
 
     private static string ModeLabel(AgentMode mode) => mode switch
     {

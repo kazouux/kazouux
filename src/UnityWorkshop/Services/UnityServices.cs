@@ -101,8 +101,9 @@ public sealed class UnityLocator
         var stream = UnityProject.Stream(projectVersion);
         var sameStream = installed.FirstOrDefault(c => UnityProject.Stream(c.Version) == stream);
         if (sameStream != null)
-            return new EditorResolution(null, sameStream.Version, "compatible",
-                $"Unity {projectVersion} n'est pas installé. Unity {sameStream.Version} (même branche {stream}) est disponible : sélectionnez-le pour l'utiliser. Unity peut alors mettre le projet à jour.", installed);
+            // Même branche (ex. 6000.0.x) : mise à jour mineure sans risque, utilisée automatiquement.
+            return new EditorResolution(sameStream.Path, sameStream.Version, "compatible",
+                $"Unity {projectVersion} n'est pas installé : Unity {sameStream.Version} (même branche {stream}) est utilisé. Choisissez un autre Unity.exe si besoin.", installed);
         return new EditorResolution(null, null, "absent",
             installed.Count == 0
                 ? $"Aucun éditeur Unity détecté. Installez Unity {projectVersion} avec Unity Hub ou sélectionnez Unity.exe."
