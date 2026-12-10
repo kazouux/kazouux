@@ -1,0 +1,43 @@
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+publish/
+
+# --- Données privées du Workshop (ne jamais committer) ---
+# Configuration locale, profils, comptes, journaux, exécutions
+*.local.json
+.workshop-data/
+workshop-data/
+logs/
+*.log
+# Dossiers de configuration Claude (identifiants, sessions)
+.claude-profiles/
+.credentials.json
+**/.claude/settings.local.json
+# Secrets génériques
+.env
+.env.*
+*.pfx
+*.key
+*.pem
+
+# --- Unity (projet de démo) ---
+demo/WorkshopDemo/[Ll]ibrary/
+demo/WorkshopDemo/[Tt]emp/
+demo/WorkshopDemo/[Oo]bj/
+demo/WorkshopDemo/[Bb]uild/
+demo/WorkshopDemo/[Bb]uilds/
+demo/WorkshopDemo/[Ll]ogs/
+demo/WorkshopDemo/[Uu]ser[Ss]ettings/
+demo/WorkshopDemo/*.csproj
+demo/WorkshopDemo/*.sln
+demo/WorkshopDemo/.vs/
+demo/WorkshopDemo/.vscode/
+
+# --- OS ---
+.DS_Store
+Thumbs.db

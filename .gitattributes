@@ -1,0 +1,8 @@
+* text=auto
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.meta text eol=lf
+*.asset text eol=lf
+*.png binary
